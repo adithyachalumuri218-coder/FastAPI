@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FastAPI Learning Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #18181f;
+  --surface3: #1e1e28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e8f0;
+  --muted: #6b6b80;
+  --accent: #7c6af7;
+  --accent2: #a594ff;
+  --accent-glow: rgba(124,106,247,0.15);
+  --green: #3dd68c;
+  --green-dim: rgba(61,214,140,0.12);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --coral: #ff6b6b;
+  --coral-dim: rgba(255,107,107,0.1);
+  --teal: #38d9c0;
+  --teal-dim: rgba(56,217,192,0.1);
+  --p1: #7c6af7;
+  --p2: #3dd68c;
+  --p3: #f5a623;
+  --p4: #ff6b6b;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* grid background */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+
+/* ── HEADER ── */
+.header { margin-bottom: 40px; }
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.title-block {}
+.label-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent2); background: var(--accent-glow);
+  border: 1px solid rgba(124,106,247,0.25);
+  padding: 3px 10px; border-radius: 2px; margin-bottom: 10px;
+  font-family: var(--font-mono);
+}
+.label-tag::before { content: '▶'; font-size: 7px; }
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 42px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+h1 span { color: var(--accent2); }
+.subtitle { color: var(--muted); font-size: 12px; margin-top: 6px; font-style: italic; }
+
+.header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.streak-badge {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--amber-dim); border: 1px solid rgba(245,166,35,0.25);
+  padding: 8px 14px; border-radius: 4px;
+}
+.streak-num { font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--amber); }
+.streak-lbl { font-size: 10px; color: var(--amber); text-transform: uppercase; letter-spacing: 0.1em; }
+.reset-btn {
+  font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+  background: none; border: 1px solid var(--border); padding: 4px 10px;
+  border-radius: 2px; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.reset-btn:hover { color: var(--coral); border-color: var(--coral); }
+
+/* ── STATS ROW ── */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 32px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 14px 16px;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.s-total::before { background: var(--accent); }
+.stat-card.s-done::before { background: var(--green); }
+.stat-card.s-streak::before { background: var(--amber); }
+.stat-card.s-pct::before { background: var(--teal); }
+.stat-val { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+.stat-card.s-total .stat-val { color: var(--accent2); }
+.stat-card.s-done .stat-val { color: var(--green); }
+.stat-card.s-streak .stat-val { color: var(--amber); }
+.stat-card.s-pct .stat-val { color: var(--teal); }
+.stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* ── MASTER PROGRESS ── */
+.master-progress { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px 20px; margin-bottom: 32px; }
+.mp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.mp-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.mp-pct { font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--teal); }
+.mp-bar-bg { height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.mp-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--teal)); transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+.phase-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.ph-bar-item { }
+.ph-bar-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+.ph-bar-bg { height: 3px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
+.ph-bar-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.ph-bar-fill.p1f { background: var(--p1); }
+.ph-bar-fill.p2f { background: var(--p2); }
+.ph-bar-fill.p3f { background: var(--p3); }
+.ph-bar-fill.p4f { background: var(--p4); }
+
+/* ── WEEK NAV ── */
+.week-nav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+.wnav-btn {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 5px 12px; border-radius: 2px;
+  border: 1px solid var(--border); background: none;
+  color: var(--muted); cursor: pointer; letter-spacing: 0.06em;
+  transition: all 0.2s; position: relative;
+}
+.wnav-btn:hover { border-color: var(--border2); color: var(--text); }
+.wnav-btn.active { border-color: var(--accent); color: var(--accent2); background: var(--accent-glow); }
+.wnav-btn.complete { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+.wnav-btn.partial { border-color: var(--amber); color: var(--amber); background: var(--amber-dim); }
+.wnav-dot { width: 4px; height: 4px; border-radius: 50%; position: absolute; top: 3px; right: 3px; }
+
+/* ── WEEK VIEW ── */
+.week-view { animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.week-meta { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.week-info {}
+.phase-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+  padding: 3px 10px; border-radius: 2px; margin-bottom: 8px;
+  font-family: var(--font-mono); font-weight: 500;
+}
+.phase-chip.pc1 { color: var(--p1); background: rgba(124,106,247,0.1); border: 1px solid rgba(124,106,247,0.2); }
+.phase-chip.pc2 { color: var(--p2); background: rgba(61,214,140,0.1); border: 1px solid rgba(61,214,140,0.2); }
+.phase-chip.pc3 { color: var(--p3); background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.2); }
+.phase-chip.pc4 { color: var(--p4); background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.2); }
+.week-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.week-sub { color: var(--muted); font-size: 12px; font-style: italic; }
+
+.week-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.wstat { text-align: center; background: var(--surface); border: 1px solid var(--border); padding: 8px 16px; border-radius: 4px; }
+.wstat-n { font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.wstat-l { font-size: 9px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+
+/* ── DAY CARDS ── */
+.days-list { display: flex; flex-direction: column; gap: 10px; }
+
+.day-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; overflow: hidden;
+  transition: border-color 0.2s;
+}
+.day-card:hover { border-color: var(--border2); }
+.day-card.done-card { border-color: rgba(61,214,140,0.2); background: linear-gradient(135deg, var(--surface) 0%, rgba(61,214,140,0.03) 100%); }
+
+.day-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; cursor: pointer; user-select: none;
+}
+.day-num-tag {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.08em;
+  color: var(--muted); min-width: 40px;
+  font-family: var(--font-mono);
+}
+.day-check {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 1.5px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: none;
+}
+.day-check:hover { border-color: var(--green); transform: scale(1.1); }
+.day-check.checked { background: var(--green); border-color: var(--green); transform: scale(1); }
+.day-check.checked svg { opacity: 1; }
+.day-check svg { width: 10px; height: 10px; stroke: #000; stroke-width: 2.5; fill: none; opacity: 0; transition: opacity 0.2s; }
+
+.day-title-area { flex: 1; min-width: 0; }
+.day-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.day-card.done-card .day-name { color: var(--green); }
+.day-brief { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.day-right { display: flex; align-items: center; gap: 8px; }
+.day-tags-mini { display: flex; gap: 4px; flex-wrap: wrap; }
+.dtag-mini {
+  font-size: 10px; padding: 2px 6px; border-radius: 2px;
+  background: var(--surface3); color: var(--muted);
+  border: 1px solid var(--border); white-space: nowrap;
+}
+.expand-icon {
+  width: 20px; height: 20px; color: var(--muted);
+  transition: transform 0.25s ease; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 12px;
+}
+.day-card.open .expand-icon { transform: rotate(180deg); }
+
+/* ── DAY BODY ── */
+.day-body {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  border-top: 0px solid var(--border);
+}
+.day-card.open .day-body { border-top-width: 1px; }
+
+.day-body-inner { padding: 16px 20px 20px; }
+
+.db-section { margin-bottom: 18px; }
+.db-section:last-child { margin-bottom: 0; }
+.db-section-label {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em;
+  color: var(--accent2); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+}
+.db-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.db-desc { color: var(--text); font-size: 13px; line-height: 1.7; }
+.db-objective { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 6px; }
+
+.db-tasks { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.db-tasks li {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; color: var(--muted); line-height: 1.5;
+}
+.db-tasks li::before { content: '→'; color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+
+.db-code {
+  background: var(--surface3); border: 1px solid var(--border);
+  border-radius: 4px; padding: 12px 14px;
+  font-family: var(--font-mono); font-size: 11.5px;
+  color: #c8c8e0; line-height: 1.65; overflow-x: auto;
+  white-space: pre; margin-top: 4px;
+}
+.db-code .kw { color: #c792ea; }
+.db-code .fn { color: #82aaff; }
+.db-code .st { color: #c3e88d; }
+.db-code .cm { color: #546e7a; font-style: italic; }
+.db-code .num { color: #f78c6c; }
+.db-code .dec { color: var(--teal); }
+
+.db-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.db-tag {
+  font-size: 11px; padding: 3px 10px; border-radius: 2px;
+  background: var(--surface3); color: var(--accent2);
+  border: 1px solid rgba(124,106,247,0.2);
+}
+
+.done-action {
+  margin-top: 16px; display: flex; align-items: center; gap: 10px;
+}
+.mark-btn {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 7px 16px; border-radius: 2px; cursor: pointer;
+  border: 1px solid var(--green); color: var(--green);
+  background: none; letter-spacing: 0.06em; text-transform: uppercase;
+  transition: all 0.2s;
+}
+.mark-btn:hover { background: var(--green-dim); }
+.mark-btn.undone { border-color: var(--coral); color: var(--coral); }
+.mark-btn.undone:hover { background: var(--coral-dim); }
+.done-ts { font-size: 10px; color: var(--muted); font-style: italic; }
+
+/* ── COMPLETED BANNER ── */
+.week-complete-banner {
+  background: var(--green-dim); border: 1px solid rgba(61,214,140,0.25);
+  border-radius: 4px; padding: 10px 16px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--green);
+}
+.week-complete-banner svg { flex-shrink: 0; }
+
+/* ── DONE STAMP on completed cards ── */
+.done-stamp {
+  font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--green); background: var(--green-dim);
+  border: 1px solid rgba(61,214,140,0.2);
+  padding: 2px 7px; border-radius: 2px;
+}
+
+@media (max-width: 600px) {
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .phase-bars { grid-template-columns: repeat(2, 1fr); }
+  .day-brief { display: none; }
+  .day-tags-mini { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="title-block">
+        <div class="label-tag">learning tracker · v1.0</div>
+        <h1>FastAPI <span>Mastery</span></h1>
+        <div class="subtitle">2 months · 8 weeks · 40 days · full-stack Python API engineering</div>
+      </div>
+      <div class="header-actions">
+        <div class="streak-badge">
+          <div>
+            <div class="streak-num" id="streak-num">0</div>
+            <div class="streak-lbl">day streak</div>
+          </div>
+        </div>
+        <button class="reset-btn" onclick="confirmReset()">reset progress</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card s-total">
+      <div class="stat-val" id="st-total">40</div>
+      <div class="stat-lbl">total days</div>
+    </div>
+    <div class="stat-card s-done">
+      <div class="stat-val" id="st-done">0</div>
+      <div class="stat-lbl">completed</div>
+    </div>
+    <div class="stat-card s-streak">
+      <div class="stat-val" id="st-left">40</div>
+      <div class="stat-lbl">remaining</div>
+    </div>
+    <div class="stat-card s-pct">
+      <div class="stat-val" id="st-pct">0%</div>
+      <div class="stat-lbl">progress</div>
+    </div>
+  </div>
+
+  <!-- MASTER PROGRESS -->
+  <div class="master-progress">
+    <div class="mp-header">
+      <span class="mp-label">overall progress</span>
+      <span class="mp-pct" id="mp-pct-lbl">0 / 40 days</span>
+    </div>
+    <div class="mp-bar-bg"><div class="mp-bar-fill" id="mp-fill" style="width:0%"></div></div>
+    <div class="phase-bars">
+      <div class="ph-bar-item">
+        <div class="ph-bar-label"><span>Phase 1 · Foundations</span><span id="ph1-pct">0%</span></div>
+        <div class="ph-bar-bg"><div class="ph-bar-fill p1f" id="ph1-fill" style="width:0%"></div></div>
+      </div>
+      <div class="ph-bar-item">
+        <div class="ph-bar-label"><span>Phase 2 · Database</span><span id="ph2-pct">0%</span></div>
+        <div class="ph-bar-bg"><div class="ph-bar-fill p2f" id="ph2-fill" style="width:0%"></div></div>
+      </div>
+      <div class="ph-bar-item">
+        <div class="ph-bar-label"><span>Phase 3 · Async</span><span id="ph3-pct">0%</span></div>
+        <div class="ph-bar-bg"><div class="ph-bar-fill p3f" id="ph3-fill" style="width:0%"></div></div>
+      </div>
+      <div class="ph-bar-item">
+        <div class="ph-bar-label"><span>Phase 4 · Production</span><span id="ph4-pct">0%</span></div>
+        <div class="ph-bar-bg"><div class="ph-bar-fill p4f" id="ph4-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEEK NAV -->
+  <div class="week-nav" id="week-nav"></div>
+
+  <!-- WEEK VIEW -->
+  <div class="week-view" id="week-view"></div>
+
+</div>
+
+<script>
+const DATA = [
+  {
+    id:1, phase:1, phaseLabel:"Phase 1 — Foundations", phaseClass:"pc1", phaseColor:"p1",
+    title:"Week 1 — Python env & FastAPI basics",
+    sub:"Set up your workspace and ship your first working API.",
+    days:[
+      {
+        title:"Environment setup",
+        brief:"Install Python, venv, FastAPI, Uvicorn",
+        desc:"Set up the entire Python development environment for FastAPI. This includes creating an isolated virtual environment, installing the core dependencies, and running your first server.",
+        objective:"By end of day you should have a running server at localhost:8000 with auto-generated Swagger docs accessible at /docs.",
+        tasks:[
+          "Install Python 3.11+ from python.org and verify with python --version",
+          "Create project folder: mkdir fastapi-project && cd fastapi-project",
+          "Create and activate venv: python -m venv venv && source venv/bin/activate",
+          "Install deps: pip install fastapi uvicorn[standard]",
+          "Freeze deps: pip freeze > requirements.txt",
+          "Create app/main.py, write the hello world route, run with uvicorn app.main:app --reload",
+          "Open http://localhost:8000/docs and confirm Swagger UI loads",
+          "Init git, add .gitignore (venv/, __pycache__/, .env), commit"
+        ],
+        code:`<span class="cm"># app/main.py</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI
+
+app = FastAPI(
+    title=<span class="st">"My API"</span>,
+    description=<span class="st">"Learning FastAPI from scratch"</span>,
+    version=<span class="st">"0.1.0"</span>,
+)
+
+<span class="dec">@app.get</span>(<span class="st">"/"</span>)
+<span class="kw">def</span> <span class="fn">root</span>():
+    <span class="kw">return</span> {<span class="st">"message"</span>: <span class="st">"Server is running"</span>}
+
+<span class="dec">@app.get</span>(<span class="st">"/health"</span>)
+<span class="kw">def</span> <span class="fn">health_check</span>():
+    <span class="kw">return</span> {<span class="st">"status"</span>: <span class="st">"ok"</span>}
+
+<span class="cm"># Run: uvicorn app.main:app --reload</span>`,
+        tags:["venv","uvicorn","pip","git"]
+      },
+      {
+        title:"First route & path params",
+        brief:"GET routes, path parameters, type hints",
+        desc:"Learn how FastAPI maps URL patterns to Python functions. Understand path parameters and how Python type hints drive validation automatically.",
+        objective:"Build 3 routes using path parameters with different types (str, int) and see how FastAPI rejects invalid types automatically.",
+        tasks:[
+          "Write a GET /items/{item_id} route returning the id back",
+          "Add type hint int to item_id — watch FastAPI reject strings automatically",
+          "Create GET /users/{username}/posts/{post_id} with two path params",
+          "Test all routes in /docs and observe automatic validation",
+          "Commit: git add . && git commit -m 'feat: path parameter routes'"
+        ],
+        code:`<span class="dec">@app.get</span>(<span class="st">"/items/{item_id}"</span>)
+<span class="kw">def</span> <span class="fn">get_item</span>(item_id: <span class="fn">int</span>):
+    <span class="kw">return</span> {<span class="st">"item_id"</span>: item_id}
+
+<span class="dec">@app.get</span>(<span class="st">"/users/{username}/posts/{post_id}"</span>)
+<span class="kw">def</span> <span class="fn">get_user_post</span>(username: <span class="fn">str</span>, post_id: <span class="fn">int</span>):
+    <span class="kw">return</span> {
+        <span class="st">"user"</span>: username,
+        <span class="st">"post"</span>: post_id
+    }
+
+<span class="cm"># /items/abc → 422 Unprocessable Entity (auto!)</span>
+<span class="cm"># /items/42  → {"item_id": 42}</span>`,
+        tags:["path params","type hints","validation"]
+      },
+      {
+        title:"Query params & request body",
+        brief:"Query strings, optional params, JSON body",
+        desc:"Add query string filtering to routes and accept JSON request bodies. These two patterns cover the majority of real API endpoints you'll ever write.",
+        objective:"Build a filterable list endpoint with limit/skip and an endpoint that accepts a JSON body dict.",
+        tasks:[
+          "Add GET /items with limit and skip query params (with defaults)",
+          "Make a q search param optional using Optional[str] = None",
+          "Write POST /items accepting a raw dict body",
+          "Test in /docs — observe how query params appear vs body",
+          "Commit your work"
+        ],
+        code:`<span class="kw">from</span> typing <span class="kw">import</span> Optional
+
+<span class="kw">fake_db</span> = [{<span class="st">"name"</span>: <span class="st">"foo"</span>}, {<span class="st">"name"</span>: <span class="st">"bar"</span>}]
+
+<span class="dec">@app.get</span>(<span class="st">"/items"</span>)
+<span class="kw">def</span> <span class="fn">list_items</span>(
+    skip: <span class="fn">int</span> = <span class="num">0</span>,
+    limit: <span class="fn">int</span> = <span class="num">10</span>,
+    q: Optional[<span class="fn">str</span>] = <span class="kw">None</span>
+):
+    items = fake_db[skip : skip + limit]
+    <span class="kw">if</span> q:
+        items = [i <span class="kw">for</span> i <span class="kw">in</span> items <span class="kw">if</span> q <span class="kw">in</span> i[<span class="st">"name"</span>]]
+    <span class="kw">return</span> items`,
+        tags:["query params","Optional","request body"]
+      },
+      {
+        title:"Pydantic models",
+        brief:"BaseModel, field types, validation, schemas",
+        desc:"Replace raw dicts with Pydantic BaseModel classes. This is where FastAPI gets powerful — automatic validation, serialization, and OpenAPI schema generation all come from Pydantic.",
+        objective:"Define Item and User models with typed fields. Watch FastAPI reject invalid payloads automatically and see schemas appear in /docs.",
+        tasks:[
+          "Define an Item model: id, name, price, is_available",
+          "Use it in your POST /items endpoint as the body type",
+          "Add Field() with gt/lt validators on price",
+          "Define a UserCreate model and a UserRead model (without password)",
+          "Test sending bad payloads in /docs — observe 422 errors with detail"
+        ],
+        code:`<span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel, Field
+<span class="kw">from</span> typing <span class="kw">import</span> Optional
+
+<span class="kw">class</span> <span class="fn">ItemCreate</span>(BaseModel):
+    name: <span class="fn">str</span>
+    price: <span class="fn">float</span> = Field(gt=<span class="num">0</span>, description=<span class="st">"Must be positive"</span>)
+    is_available: <span class="fn">bool</span> = <span class="kw">True</span>
+
+<span class="kw">class</span> <span class="fn">ItemRead</span>(BaseModel):
+    id: <span class="fn">int</span>
+    name: <span class="fn">str</span>
+    price: <span class="fn">float</span>
+    is_available: <span class="fn">bool</span>
+
+<span class="dec">@app.post</span>(<span class="st">"/items"</span>, response_model=<span class="fn">ItemRead</span>)
+<span class="kw">def</span> <span class="fn">create_item</span>(item: <span class="fn">ItemCreate</span>):
+    <span class="kw">return</span> {<span class="st">"id"</span>: <span class="num">1</span>, **item.model_dump()}`,
+        tags:["BaseModel","Field","validation","schemas"]
+      },
+      {
+        title:"Response models & status codes",
+        brief:"response_model, HTTPException, status codes",
+        desc:"Shape your API responses explicitly using response_model and return correct HTTP status codes. Learn how to raise errors with HTTPException so FastAPI formats them consistently.",
+        objective:"Update your routes to return 201 on creation, 404 when not found, and filter response fields using response_model.",
+        tasks:[
+          "Add response_model=ItemRead and status_code=201 to your POST route",
+          "Build GET /items/{id} that raises HTTPException(404) if not found",
+          "Create a UserRead model that excludes the password field",
+          "Test 404 responses in /docs and confirm the error shape",
+          "Commit everything — end of week 1!"
+        ],
+        code:`<span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, HTTPException, status
+
+fake_items = {<span class="num">1</span>: {<span class="st">"id"</span>:<span class="num">1</span>, <span class="st">"name"</span>:<span class="st">"Widget"</span>, <span class="st">"price"</span>:<span class="num">9.99</span>}}
+
+<span class="dec">@app.get</span>(<span class="st">"/items/{item_id}"</span>, response_model=<span class="fn">ItemRead</span>)
+<span class="kw">def</span> <span class="fn">get_item</span>(item_id: <span class="fn">int</span>):
+    item = fake_items.get(item_id)
+    <span class="kw">if not</span> item:
+        <span class="kw">raise</span> HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=<span class="st">f"Item {item_id} not found"</span>
+        )
+    <span class="kw">return</span> item
+
+<span class="dec">@app.post</span>(<span class="st">"/items"</span>, response_model=<span class="fn">ItemRead</span>,
+         status_code=status.HTTP_201_CREATED)
+<span class="kw">def</span> <span class="fn">create_item</span>(item: <span class="fn">ItemCreate</span>):
+    <span class="kw">return</span> {<span class="st">"id"</span>: <span class="num">2</span>, **item.model_dump()}`,
+        tags:["response_model","HTTPException","status codes"]
+      }
+    ]
+  },
+  {
+    id:2, phase:1, phaseLabel:"Phase 1 — Foundations", phaseClass:"pc1", phaseColor:"p1",
+    title:"Week 2 — CRUD & project structure",
+    sub:"Build a complete in-memory CRUD API with proper file layout.",
+    days:[
+      {
+        title:"In-memory CRUD",
+        brief:"POST, GET, PUT, DELETE with a dict store",
+        desc:"Build a fully functional CRUD API backed by an in-memory Python dict. This teaches you the full request lifecycle before introducing a real database.",
+        objective:"Ship GET /items, POST /items, GET /items/{id}, PUT /items/{id}, DELETE /items/{id} — all working and testable in /docs.",
+        tasks:[
+          "Create a module-level dict: items_db: dict[int, ItemRead] = {}",
+          "Implement POST — generate id, store, return 201",
+          "Implement GET list with optional filtering",
+          "Implement GET by id with 404",
+          "Implement PUT — full replacement with 200",
+          "Implement DELETE — remove and return 204"
+        ],
+        code:`items_db: dict[<span class="fn">int</span>, dict] = {}
+counter = <span class="num">0</span>
+
+<span class="dec">@app.post</span>(<span class="st">"/items"</span>, status_code=<span class="num">201</span>)
+<span class="kw">def</span> <span class="fn">create</span>(item: <span class="fn">ItemCreate</span>):
+    <span class="kw">global</span> counter; counter += <span class="num">1</span>
+    items_db[counter] = {<span class="st">"id"</span>: counter, **item.model_dump()}
+    <span class="kw">return</span> items_db[counter]
+
+<span class="dec">@app.delete</span>(<span class="st">"/items/{item_id}"</span>, status_code=<span class="num">204</span>)
+<span class="kw">def</span> <span class="fn">delete</span>(item_id: <span class="fn">int</span>):
+    <span class="kw">if</span> item_id <span class="kw">not in</span> items_db:
+        <span class="kw">raise</span> HTTPException(<span class="num">404</span>)
+    <span class="kw">del</span> items_db[item_id]`,
+        tags:["CRUD","dict store","204","201"]
+      },
+      {
+        title:"APIRouter & file structure",
+        brief:"Split routes into routers, include_router",
+        desc:"Split a monolithic main.py into separate router files. This is the pattern every real FastAPI project uses — one file per resource domain.",
+        objective:"Have items routes in app/routers/items.py and users routes in app/routers/users.py, both registered in main.py via include_router.",
+        tasks:[
+          "Create app/routers/ directory with __init__.py",
+          "Move item routes to app/routers/items.py with router = APIRouter(prefix='/items', tags=['items'])",
+          "Create app/routers/users.py with user routes",
+          "Update main.py to import and include both routers",
+          "Verify /docs still shows all routes grouped by tag"
+        ],
+        code:`<span class="cm"># app/routers/items.py</span>
+<span class="kw">from</span> fastapi <span class="kw">import</span> APIRouter
+
+router = APIRouter(prefix=<span class="st">"/items"</span>, tags=[<span class="st">"items"</span>])
+
+<span class="dec">@router.get</span>(<span class="st">"/"</span>)
+<span class="kw">def</span> <span class="fn">list_items</span>(): ...
+
+<span class="cm"># app/main.py</span>
+<span class="kw">from</span> app.routers <span class="kw">import</span> items, users
+
+app.include_router(items.router)
+app.include_router(users.router)`,
+        tags:["APIRouter","prefix","tags","project layout"]
+      },
+      {
+        title:"Dependency injection basics",
+        brief:"Depends(), shared logic, pagination",
+        desc:"Use FastAPI's Depends() system to share reusable logic across routes. This is one of FastAPI's killer features — clean, testable, composable dependencies.",
+        objective:"Write a get_pagination Depends function and a get_db Depends stub. Inject them into multiple routes without repeating code.",
+        tasks:[
+          "Write a pagination Depends: def paginate(skip: int = 0, limit: int = 10)",
+          "Inject it into GET /items and GET /users with the same Depends",
+          "Write a get_current_time Depends that returns datetime.now()",
+          "Chain dependencies: a route that depends on both pagination and current_time",
+          "Understand why Depends is better than just calling functions directly"
+        ],
+        code:`<span class="kw">from</span> fastapi <span class="kw">import</span> Depends
+<span class="kw">from</span> dataclasses <span class="kw">import</span> dataclass
+
+<span class="dec">@dataclass</span>
+<span class="kw">class</span> <span class="fn">Pagination</span>:
+    skip: <span class="fn">int</span> = <span class="num">0</span>
+    limit: <span class="fn">int</span> = <span class="num">10</span>
+
+<span class="kw">def</span> <span class="fn">get_pagination</span>(skip: <span class="fn">int</span> = <span class="num">0</span>, limit: <span class="fn">int</span> = <span class="num">10</span>):
+    <span class="kw">return</span> Pagination(skip=skip, limit=limit)
+
+<span class="dec">@router.get</span>(<span class="st">"/"</span>)
+<span class="kw">def</span> <span class="fn">list_items</span>(page: Pagination = Depends(<span class="fn">get_pagination</span>)):
+    <span class="kw">return</span> items_db[page.skip : page.skip + page.limit]`,
+        tags:["Depends()","DI","pagination","reusability"]
+      },
+      {
+        title:"Error handling patterns",
+        brief:"Custom exception handlers, consistent errors",
+        desc:"Move beyond basic HTTPException to create a unified error response format. Every production API needs consistent error shapes — clients depend on them.",
+        objective:"Register a custom exception handler that always returns {error, detail, code} shape. Create a custom NotFoundError exception class.",
+        tasks:[
+          "Define a custom AppError exception class with code and message",
+          "Register app.exception_handler(AppError) returning a JSONResponse",
+          "Create specific error subclasses: NotFoundError, ValidationError",
+          "Replace raw HTTPException raises with your custom errors",
+          "Test that all errors return the same JSON shape"
+        ],
+        code:`<span class="kw">from</span> fastapi <span class="kw">import</span> Request
+<span class="kw">from</span> fastapi.responses <span class="kw">import</span> JSONResponse
+
+<span class="kw">class</span> <span class="fn">AppError</span>(Exception):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, code: <span class="fn">int</span>, message: <span class="fn">str</span>):
+        self.code = code; self.message = message
+
+<span class="kw">class</span> <span class="fn">NotFoundError</span>(AppError):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, resource: <span class="fn">str</span>):
+        super().__init__(<span class="num">404</span>, <span class="st">f"{resource} not found"</span>)
+
+<span class="dec">@app.exception_handler</span>(AppError)
+<span class="kw">async def</span> <span class="fn">app_error_handler</span>(req: Request, exc: AppError):
+    <span class="kw">return</span> JSONResponse(
+        status_code=exc.code,
+        content={<span class="st">"error"</span>: exc.message, <span class="st">"code"</span>: exc.code}
+    )`,
+        tags:["exception_handler","custom errors","JSONResponse"]
+      },
+      {
+        title:"Commit in-memory API to GitHub",
+        brief:"README, routes table, architecture diagram",
+        desc:"Polish and publish your first real project. The commit history, README quality, and repo structure matter for your portfolio as much as the code itself.",
+        objective:"A clean repo with tagged routes, a routes table in the README, and a clear setup guide. This is what a hiring manager opens.",
+        tasks:[
+          "Write README.md with: project description, tech stack, setup instructions",
+          "Add a routes table: Method | Path | Description | Auth required",
+          "Add a 'Project Structure' section showing the file tree",
+          "Write a brief Architecture section explaining design decisions",
+          "Tag the release: git tag v0.1.0 && git push --tags",
+          "Pin the repo on your GitHub profile"
+        ],
+        code:`<span class="cm"># README.md structure</span>
+<span class="cm"># FastAPI Items API</span>
+<span class="st">## Setup</span>
+git clone ... && cd ...
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+
+<span class="st">## Routes</span>
+| Method | Path          | Description      |
+|--------|---------------|------------------|
+| GET    | /items        | List all items   |
+| POST   | /items        | Create item      |
+| GET    | /items/{id}   | Get single item  |
+| PUT    | /items/{id}   | Update item      |
+| DELETE | /items/{id}   | Delete item      |`,
+        tags:["git","README","portfolio","v0.1.0"]
+      }
+    ]
+  },
+  {
+    id:3, phase:2, phaseLabel:"Phase 2 — Database", phaseClass:"pc2", phaseColor:"p2",
+    title:"Week 3 — SQLAlchemy + PostgreSQL",
+    sub:"Persist data with a real database using async ORM patterns.",
+    days:[
+      {title:"SQLAlchemy async setup",brief:"engine, SessionLocal, Base, asyncpg",desc:"Connect FastAPI to a real PostgreSQL database using SQLAlchemy async. Set up the database session as a Depends() that opens and closes cleanly on every request.",objective:"Have a working async database session injected into a route that runs a raw SELECT 1 to prove the connection works.",tasks:["Install: pip install sqlalchemy asyncpg alembic","Create app/database.py with async engine and AsyncSessionLocal","Write get_db Depends that yields session and closes it","Create app/models/__init__.py with DeclarativeBase","Test connection with a raw text query in a health route"],code:`<span class="cm"># app/database.py</span>
+<span class="kw">from</span> sqlalchemy.ext.asyncio <span class="kw">import</span> create_async_engine, AsyncSession
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> sessionmaker, DeclarativeBase
+
+DATABASE_URL = <span class="st">"postgresql+asyncpg://user:pass@localhost/mydb"</span>
+engine = create_async_engine(DATABASE_URL)
+AsyncSessionLocal = sessionmaker(engine, class_=AsyncSession)
+
+<span class="kw">class</span> <span class="fn">Base</span>(DeclarativeBase): <span class="kw">pass</span>
+
+<span class="kw">async def</span> <span class="fn">get_db</span>():
+    <span class="kw">async with</span> AsyncSessionLocal() <span class="kw">as</span> session:
+        <span class="kw">yield</span> session`,tags:["SQLAlchemy","asyncpg","engine","Depends"]},
+      {title:"Define ORM models",brief:"User, Item models, ForeignKey, relationships",desc:"Write your first ORM models that map Python classes to database tables. Add a one-to-many relationship between User and Item.",objective:"User and Item models defined, with Item.owner_id FK to User.id and a back_populates relationship on both sides.",tasks:["Create app/models/user.py with User ORM model","Create app/models/item.py with Item ORM model","Add ForeignKey('users.id') on Item.owner_id","Add relationship('Item', back_populates='owner') on User","Verify models import cleanly in Python without errors"],code:`<span class="kw">from</span> sqlalchemy <span class="kw">import</span> Column, Integer, String, ForeignKey
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> relationship
+<span class="kw">from</span> app.database <span class="kw">import</span> Base
+
+<span class="kw">class</span> <span class="fn">User</span>(Base):
+    __tablename__ = <span class="st">"users"</span>
+    id = Column(Integer, primary_key=<span class="kw">True</span>)
+    email = Column(String, unique=<span class="kw">True</span>)
+    items = relationship(<span class="st">"Item"</span>, back_populates=<span class="st">"owner"</span>)
+
+<span class="kw">class</span> <span class="fn">Item</span>(Base):
+    __tablename__ = <span class="st">"items"</span>
+    id = Column(Integer, primary_key=<span class="kw">True</span>)
+    owner_id = Column(Integer, ForeignKey(<span class="st">"users.id"</span>))
+    owner = relationship(<span class="st">"User"</span>, back_populates=<span class="st">"items"</span>)`,tags:["ORM","ForeignKey","relationship","models"]},
+      {title:"Alembic migrations",brief:"alembic init, first migration, upgrade head",desc:"Set up Alembic to manage database schema changes. Every schema change in production should go through a migration — never ALTER TABLE manually.",objective:"Run your first migration and verify the users and items tables exist in PostgreSQL using psql or a GUI.",tasks:["Run alembic init alembic","Edit alembic.ini with your DB URL","Edit alembic/env.py to import your Base metadata","Run alembic revision --autogenerate -m 'initial tables'","Run alembic upgrade head","Verify tables in psql: \\dt"],code:`<span class="cm"># alembic/env.py (key addition)</span>
+<span class="kw">from</span> app.models <span class="kw">import</span> Base
+target_metadata = Base.metadata
+
+<span class="cm"># terminal</span>
+alembic revision --autogenerate -m <span class="st">"initial tables"</span>
+alembic upgrade head
+
+<span class="cm"># Generated migration example</span>
+<span class="kw">def</span> <span class="fn">upgrade</span>():
+    op.create_table(<span class="st">'users'</span>,
+        sa.Column(<span class="st">'id'</span>, sa.Integer(), primary_key=<span class="kw">True</span>),
+        sa.Column(<span class="st">'email'</span>, sa.String(), unique=<span class="kw">True</span>),
+    )`,tags:["alembic","migrations","upgrade","schema"]},
+      {title:"Async CRUD with DB",brief:"async session, select, add, commit",desc:"Replace your in-memory dict store with real async database queries using SQLAlchemy's select() and session methods.",objective:"GET /items and POST /items both hit the database. Data persists after server restart.",tasks:["Write async create_item(db, item) in app/crud/items.py","Write async get_item(db, id) returning None if not found","Write async list_items(db, skip, limit)","Inject db: AsyncSession = Depends(get_db) into routes","Confirm data survives uvicorn restart"],code:`<span class="kw">from</span> sqlalchemy <span class="kw">import</span> select
+<span class="kw">from</span> sqlalchemy.ext.asyncio <span class="kw">import</span> AsyncSession
+
+<span class="kw">async def</span> <span class="fn">get_item</span>(db: AsyncSession, item_id: <span class="fn">int</span>):
+    result = <span class="kw">await</span> db.execute(
+        select(Item).where(Item.id == item_id)
+    )
+    <span class="kw">return</span> result.scalar_one_or_none()
+
+<span class="kw">async def</span> <span class="fn">create_item</span>(db: AsyncSession, data: ItemCreate):
+    item = Item(**data.model_dump())
+    db.add(item)
+    <span class="kw">await</span> db.commit()
+    <span class="kw">await</span> db.refresh(item)
+    <span class="kw">return</span> item`,tags:["async","select","session","commit"]},
+      {title:"Pagination & filtering",brief:"limit/offset, WHERE clauses, query params",desc:"Add real database-level pagination and filtering. Never load entire tables into memory — push filtering to the query.",objective:"GET /items?skip=0&limit=10&name=widget returns a filtered, paginated DB result.",tasks:["Add .where(Item.name.ilike(f'%{q}%')) for search","Add .offset(skip).limit(limit) to all list queries","Return a total count alongside results","Test with 50+ seeded rows to verify pagination works","Add an index on Item.name in a new Alembic migration"],code:`<span class="kw">async def</span> <span class="fn">list_items</span>(
+    db: AsyncSession,
+    skip: <span class="fn">int</span> = <span class="num">0</span>,
+    limit: <span class="fn">int</span> = <span class="num">10</span>,
+    q: Optional[<span class="fn">str</span>] = <span class="kw">None</span>
+):
+    stmt = select(Item)
+    <span class="kw">if</span> q:
+        stmt = stmt.where(Item.name.ilike(<span class="st">f"%{q}%"</span>))
+    stmt = stmt.offset(skip).limit(limit)
+    result = <span class="kw">await</span> db.execute(stmt)
+    <span class="kw">return</span> result.scalars().all()`,tags:["pagination","ilike","offset","limit"]}
+    ]
+  },
+  {
+    id:4, phase:2, phaseLabel:"Phase 2 — Database", phaseClass:"pc2", phaseColor:"p2",
+    title:"Week 4 — JWT authentication",
+    sub:"Secure your API with real JWT auth built from scratch.",
+    days:[
+      {title:"Password hashing",brief:"passlib, bcrypt, hash & verify helpers",desc:"Never store plain-text passwords. Set up passlib with bcrypt to hash passwords on registration and verify them on login.",objective:"Write hash_password() and verify_password() helpers and test them in isolation — no routes yet.",tasks:["Install: pip install passlib[bcrypt]","Create app/security.py","Write hash_password(plain: str) -> str","Write verify_password(plain, hashed) -> bool","Test in a Python REPL: hash a password, verify it, verify wrong one returns False"],code:`<span class="cm"># app/security.py</span>
+<span class="kw">from</span> passlib.context <span class="kw">import</span> CryptContext
+
+pwd_context = CryptContext(schemes=[<span class="st">"bcrypt"</span>], deprecated=<span class="st">"auto"</span>)
+
+<span class="kw">def</span> <span class="fn">hash_password</span>(plain: <span class="fn">str</span>) -> <span class="fn">str</span>:
+    <span class="kw">return</span> pwd_context.hash(plain)
+
+<span class="kw">def</span> <span class="fn">verify_password</span>(plain: <span class="fn">str</span>, hashed: <span class="fn">str</span>) -> <span class="fn">bool</span>:
+    <span class="kw">return</span> pwd_context.verify(plain, hashed)
+
+<span class="cm"># Test in REPL:</span>
+<span class="cm"># h = hash_password("secret123")</span>
+<span class="cm"># verify_password("secret123", h)  # True</span>
+<span class="cm"># verify_password("wrong", h)      # False</span>`,tags:["passlib","bcrypt","security"]},
+      {title:"User registration route",brief:"POST /auth/register, uniqueness check",desc:"Build the registration endpoint. Validate email uniqueness, hash the password, and store the user. Return the safe UserRead schema (no password in response).",objective:"POST /auth/register creates a user, returns 201 with user data (no password). Duplicate email returns 400.",tasks:["Create UserCreate schema: email, password","Create UserRead schema: id, email (no password field)","Check if email already exists — raise 400 if so","Hash password before storing","Return 201 with UserRead response model"],code:`<span class="dec">@router.post</span>(<span class="st">"/register"</span>, response_model=<span class="fn">UserRead</span>, status_code=<span class="num">201</span>)
+<span class="kw">async def</span> <span class="fn">register</span>(data: <span class="fn">UserCreate</span>, db: AsyncSession = Depends(<span class="fn">get_db</span>)):
+    existing = <span class="kw">await</span> get_user_by_email(db, data.email)
+    <span class="kw">if</span> existing:
+        <span class="kw">raise</span> HTTPException(<span class="num">400</span>, <span class="st">"Email already registered"</span>)
+
+    user = User(
+        email=data.email,
+        hashed_password=<span class="fn">hash_password</span>(data.password)
+    )
+    db.add(user)
+    <span class="kw">await</span> db.commit()
+    <span class="kw">await</span> db.refresh(user)
+    <span class="kw">return</span> user`,tags:["registration","uniqueness","201","UserRead"]},
+      {title:"Login & JWT token generation",brief:"POST /auth/login, python-jose, JWT",desc:"Verify credentials and issue a signed JWT access token. The token encodes the user id and an expiry time — it's the key that unlocks all protected routes.",objective:"POST /auth/login with correct credentials returns a JWT. Incorrect password returns 401.",tasks:["Install: pip install python-jose[cryptography]","Add SECRET_KEY and ALGORITHM settings in app/config.py","Write create_access_token(user_id, expires_delta)","Build POST /auth/login that verifies password and returns token","Decode the token at jwt.io to inspect the payload"],code:`<span class="kw">from</span> jose <span class="kw">import</span> jwt
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime, timedelta
+
+SECRET_KEY = <span class="st">"your-secret-key-change-in-prod"</span>
+ALGORITHM = <span class="st">"HS256"</span>
+
+<span class="kw">def</span> <span class="fn">create_access_token</span>(user_id: <span class="fn">int</span>) -> <span class="fn">str</span>:
+    expire = datetime.utcnow() + timedelta(hours=<span class="num">24</span>)
+    payload = {<span class="st">"sub"</span>: <span class="fn">str</span>(user_id), <span class="st">"exp"</span>: expire}
+    <span class="kw">return</span> jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
+
+<span class="dec">@router.post</span>(<span class="st">"/login"</span>)
+<span class="kw">async def</span> <span class="fn">login</span>(data: <span class="fn">LoginSchema</span>, db = Depends(<span class="fn">get_db</span>)):
+    user = <span class="kw">await</span> get_user_by_email(db, data.email)
+    <span class="kw">if not</span> user <span class="kw">or not</span> verify_password(data.password, user.hashed_password):
+        <span class="kw">raise</span> HTTPException(<span class="num">401</span>, <span class="st">"Invalid credentials"</span>)
+    <span class="kw">return</span> {<span class="st">"access_token"</span>: create_access_token(user.id)}`,tags:["JWT","python-jose","login","401"]},
+      {title:"get_current_user dependency",brief:"Bearer token decode, OAuth2PasswordBearer",desc:"Write the Depends() that decodes the JWT and returns the authenticated user. This is the gatekeeper for all protected routes.",objective:"get_current_user Depends correctly decodes a valid token, raises 401 for expired/invalid tokens, and is reusable across all routes.",tasks:["Set up OAuth2PasswordBearer(tokenUrl='/auth/login')","Write get_current_user(token = Depends(oauth2_scheme))","Decode JWT, extract user_id, fetch user from DB","Raise 401 if token invalid or user not found","Test with a valid token — confirm user object returned"],code:`<span class="kw">from</span> fastapi.security <span class="kw">import</span> OAuth2PasswordBearer
+<span class="kw">from</span> jose <span class="kw">import</span> jwt, JWTError
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=<span class="st">"/auth/login"</span>)
+
+<span class="kw">async def</span> <span class="fn">get_current_user</span>(
+    token: <span class="fn">str</span> = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(<span class="fn">get_db</span>)
+):
+    <span class="kw">try</span>:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = <span class="fn">int</span>(payload[<span class="st">"sub"</span>])
+    <span class="kw">except</span> JWTError:
+        <span class="kw">raise</span> HTTPException(<span class="num">401</span>, <span class="st">"Invalid token"</span>)
+    user = <span class="kw">await</span> get_user(db, user_id)
+    <span class="kw">if not</span> user:
+        <span class="kw">raise</span> HTTPException(<span class="num">401</span>, <span class="st">"User not found"</span>)
+    <span class="kw">return</span> user`,tags:["OAuth2","Bearer","Depends","token decode"]},
+      {title:"Protected routes",brief:"current_user dependency, ownership checks",desc:"Lock down your item routes so only authenticated users can access them. Add ownership checks so users can only modify their own items.",objective:"DELETE /items/{id} returns 401 without token, 403 if token belongs to a different user's item, 204 if authorized.",tasks:["Add current_user = Depends(get_current_user) to all write routes","Filter GET /items to only return the current user's items","Add ownership check in PUT and DELETE — raise 403 if item.owner_id != current_user.id","Test the full flow: register → login → use token → access protected route","Commit auth system as a standalone tag: git tag v0.2.0-auth"],code:`<span class="dec">@router.delete</span>(<span class="st">"/items/{item_id}"</span>, status_code=<span class="num">204</span>)
+<span class="kw">async def</span> <span class="fn">delete_item</span>(
+    item_id: <span class="fn">int</span>,
+    db: AsyncSession = Depends(<span class="fn">get_db</span>),
+    current_user: User = Depends(<span class="fn">get_current_user</span>)
+):
+    item = <span class="kw">await</span> get_item(db, item_id)
+    <span class="kw">if not</span> item:
+        <span class="kw">raise</span> HTTPException(<span class="num">404</span>)
+    <span class="kw">if</span> item.owner_id != current_user.id:
+        <span class="kw">raise</span> HTTPException(<span class="num">403</span>, <span class="st">"Not your item"</span>)
+    <span class="kw">await</span> db.delete(item)
+    <span class="kw">await</span> db.commit()`,tags:["protected","403","ownership","auth"]},
+    ]
+  },
+  {
+    id:5, phase:3, phaseLabel:"Phase 3 — Async & Advanced", phaseClass:"pc3", phaseColor:"p3",
+    title:"Week 5 — async patterns",
+    sub:"Understand async deeply. Add background tasks, caching, and rate limiting.",
+    days:[
+      {title:"async/await deep dive",brief:"event loop, blocking vs non-blocking",desc:"Understand why async matters in FastAPI. Learn the difference between I/O-bound async (good) and CPU-bound sync work (still blocks). Debug a common mistake: calling a sync function inside an async route.",objective:"Write both an async and sync version of the same DB call. Measure response time difference under 10 concurrent requests using wrk or httpie.",tasks:["Read: Python asyncio event loop documentation (30 min)","Write a sync route that sleeps 1s — watch it block all other requests","Write an async route with asyncio.sleep(1) — watch concurrency work","Understand: async only helps I/O-bound work, not CPU-bound","Profile with: wrk -t4 -c100 -d10s http://localhost:8000/your-route"],code:`<span class="kw">import</span> asyncio, time
+
+<span class="cm"># BAD: blocks the event loop for all requests</span>
+<span class="dec">@app.get</span>(<span class="st">"/sync-slow"</span>)
+<span class="kw">async def</span> <span class="fn">sync_slow</span>():
+    time.sleep(<span class="num">1</span>)  <span class="cm"># ← blocks everything!</span>
+    <span class="kw">return</span> {<span class="st">"done"</span>: <span class="kw">True</span>}
+
+<span class="cm"># GOOD: yields control, handles other requests</span>
+<span class="dec">@app.get</span>(<span class="st">"/async-slow"</span>)
+<span class="kw">async def</span> <span class="fn">async_slow</span>():
+    <span class="kw">await</span> asyncio.sleep(<span class="num">1</span>)  <span class="cm"># ← yields to event loop</span>
+    <span class="kw">return</span> {<span class="st">"done"</span>: <span class="kw">True</span>}`,tags:["event loop","asyncio","blocking","concurrent"]},
+      {title:"Background tasks",brief:"BackgroundTasks, fire-and-forget after response",desc:"Use FastAPI's BackgroundTasks to run work after sending the response. Perfect for sending emails, writing audit logs, or triggering webhooks without making the client wait.",objective:"POST /items triggers a background task that logs to a file after the 201 response is returned.",tasks:["Add BackgroundTasks parameter to a POST route","Write a write_log(item_id, action) function","Call background_tasks.add_task(write_log, item.id, 'created')","Verify: response arrives immediately, log written ~100ms later","Try: trigger an email send (fake it with a print statement)"],code:`<span class="kw">from</span> fastapi <span class="kw">import</span> BackgroundTasks
+<span class="kw">import</span> asyncio
+
+<span class="kw">async def</span> <span class="fn">send_welcome_email</span>(email: <span class="fn">str</span>):
+    <span class="kw">await</span> asyncio.sleep(<span class="num">0.5</span>)  <span class="cm"># simulate email send</span>
+    <span class="fn">print</span>(<span class="st">f"Email sent to {email}"</span>)
+
+<span class="dec">@router.post</span>(<span class="st">"/register"</span>, status_code=<span class="num">201</span>)
+<span class="kw">async def</span> <span class="fn">register</span>(data: UserCreate, bg: BackgroundTasks, db = Depends(<span class="fn">get_db</span>)):
+    user = <span class="kw">await</span> create_user(db, data)
+    bg.add_task(<span class="fn">send_welcome_email</span>, user.email)
+    <span class="kw">return</span> user  <span class="cm"># ← returns immediately, email sends after</span>`,tags:["BackgroundTasks","fire-and-forget","email"]},
+      {title:"httpx async client",brief:"External API calls, AsyncClient, timeouts",desc:"Call external APIs from inside your FastAPI routes using httpx AsyncClient. Learn to handle timeouts and errors from third-party services.",objective:"A route that fetches data from a public API (e.g. jsonplaceholder) using httpx and returns transformed data.",tasks:["Install: pip install httpx","Write a lifespan that creates a shared httpx.AsyncClient on startup","Inject the client as a Depends() into routes","Call an external API and handle httpx.TimeoutException","Set a 5-second timeout and test with a slow external endpoint"],code:`<span class="kw">from</span> contextlib <span class="kw">import</span> asynccontextmanager
+<span class="kw">import</span> httpx
+
+<span class="dec">@asynccontextmanager</span>
+<span class="kw">async def</span> <span class="fn">lifespan</span>(app: FastAPI):
+    app.state.http = httpx.AsyncClient(timeout=<span class="num">5.0</span>)
+    <span class="kw">yield</span>
+    <span class="kw">await</span> app.state.http.aclose()
+
+<span class="kw">async def</span> <span class="fn">get_http</span>(request: Request):
+    <span class="kw">return</span> request.app.state.http
+
+<span class="dec">@app.get</span>(<span class="st">"/external/post/{id}"</span>)
+<span class="kw">async def</span> <span class="fn">fetch_post</span>(id: <span class="fn">int</span>, http = Depends(<span class="fn">get_http</span>)):
+    r = <span class="kw">await</span> http.get(<span class="st">f"https://jsonplaceholder.typicode.com/posts/{id}"</span>)
+    r.raise_for_status()
+    <span class="kw">return</span> r.json()`,tags:["httpx","AsyncClient","timeout","external API"]},
+      {title:"Caching with Redis",brief:"redis-py async, TTL cache, cache invalidation",desc:"Cache expensive query results in Redis so repeated requests don't hit the database. Learn cache key design and TTL expiration.",objective:"GET /items/{id} returns cached result on second call in <5ms instead of 30ms+ from DB.",tasks:["Install: pip install redis[asyncio]","Create a Redis client in lifespan","Write get_cached(key) and set_cached(key, value, ttl) helpers","Cache GET /items/{id} responses with 60s TTL","Invalidate cache on PUT and DELETE for that item_id"],code:`<span class="kw">import</span> redis.asyncio <span class="kw">as</span> redis, json
+
+<span class="kw">async def</span> <span class="fn">get_item_cached</span>(item_id: <span class="fn">int</span>, db, cache):
+    key = <span class="st">f"item:{item_id}"</span>
+    cached = <span class="kw">await</span> cache.get(key)
+    <span class="kw">if</span> cached:
+        <span class="kw">return</span> json.loads(cached)
+
+    item = <span class="kw">await</span> get_item(db, item_id)
+    <span class="kw">if</span> item:
+        <span class="kw">await</span> cache.setex(key, <span class="num">60</span>, json.dumps(item.to_dict()))
+    <span class="kw">return</span> item
+
+<span class="dec">@app.delete</span>(<span class="st">"/items/{item_id}"</span>)
+<span class="kw">async def</span> <span class="fn">delete_item</span>(item_id: <span class="fn">int</span>, cache = Depends(<span class="fn">get_cache</span>)):
+    <span class="kw">await</span> cache.delete(<span class="st">f"item:{item_id}"</span>)  <span class="cm"># invalidate</span>`,tags:["Redis","cache","TTL","invalidation"]},
+      {title:"Rate limiting middleware",brief:"slowapi, per-IP limits, 429 responses",desc:"Protect your API from abuse with per-IP rate limiting. Use slowapi (a FastAPI-compatible wrapper around limits) to add rate limits declaratively.",objective:"POST /auth/login is limited to 5 requests per minute per IP. The 6th request returns 429 Too Many Requests.",tasks:["Install: pip install slowapi","Create Limiter with key_func=get_remote_address","Add SlowAPIMiddleware to app","Decorate login route with @limiter.limit('5/minute')","Test by hitting login 6 times rapidly in /docs or curl"],code:`<span class="kw">from</span> slowapi <span class="kw">import</span> Limiter
+<span class="kw">from</span> slowapi.util <span class="kw">import</span> get_remote_address
+<span class="kw">from</span> slowapi.middleware <span class="kw">import</span> SlowAPIMiddleware
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_middleware(SlowAPIMiddleware)
+
+<span class="dec">@router.post</span>(<span class="st">"/login"</span>)
+<span class="dec">@limiter.limit</span>(<span class="st">"5/minute"</span>)
+<span class="kw">async def</span> <span class="fn">login</span>(request: Request, data: LoginSchema, db = Depends(<span class="fn">get_db</span>)):
+    <span class="cm"># request param is required by slowapi</span>
+    ...`,tags:["slowapi","rate limiting","429","middleware"]}
+    ]
+  },
+  {
+    id:6, phase:3, phaseLabel:"Phase 3 — Async & Advanced", phaseClass:"pc3", phaseColor:"p3",
+    title:"Week 6 — WebSockets, files & testing",
+    sub:"Real-time connections, file uploads, and a proper test suite.",
+    days:[
+      {title:"WebSocket basics",brief:"@app.websocket, send_text, broadcast",desc:"Add real-time bidirectional communication to your API with WebSockets. Build a simple multi-client chat that broadcasts messages to all connected clients.",objective:"Open two browser tabs to a test HTML page. Message typed in one tab appears in the other within 100ms.",tasks:["Write @app.websocket('/ws/{client_id}') endpoint","Maintain a ConnectionManager class with active_connections list","Implement broadcast(message) that sends to all connections","Write a minimal test HTML page that opens a WebSocket connection","Handle disconnect gracefully in a try/finally block"],code:`<span class="kw">from</span> fastapi <span class="kw">import</span> WebSocket, WebSocketDisconnect
+
+<span class="kw">class</span> <span class="fn">ConnectionManager</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.active: list[WebSocket] = []
+
+    <span class="kw">async def</span> <span class="fn">connect</span>(self, ws: WebSocket):
+        <span class="kw">await</span> ws.accept(); self.active.append(ws)
+
+    <span class="kw">async def</span> <span class="fn">broadcast</span>(self, msg: <span class="fn">str</span>):
+        <span class="kw">for</span> ws <span class="kw">in</span> self.active:
+            <span class="kw">await</span> ws.send_text(msg)
+
+mgr = ConnectionManager()
+
+<span class="dec">@app.websocket</span>(<span class="st">"/ws/{cid}"</span>)
+<span class="kw">async def</span> <span class="fn">ws_endpoint</span>(ws: WebSocket, cid: <span class="fn">str</span>):
+    <span class="kw">await</span> mgr.connect(ws)
+    <span class="kw">try</span>:
+        <span class="kw">while True</span>:
+            data = <span class="kw">await</span> ws.receive_text()
+            <span class="kw">await</span> mgr.broadcast(<span class="st">f"{cid}: {data}"</span>)
+    <span class="kw">except</span> WebSocketDisconnect:
+        mgr.active.remove(ws)`,tags:["WebSocket","broadcast","real-time","ConnectionManager"]},
+      {title:"File uploads",brief:"UploadFile, File, multipart, storage",desc:"Accept file uploads (images, PDFs, CSVs) via multipart/form-data. Save them safely with unique filenames. Learn how to validate file types and size limits.",objective:"POST /upload accepts an image file, saves it to uploads/ dir with a UUID filename, returns the file URL.",tasks:["Import UploadFile, File from fastapi","Write POST /upload with file: UploadFile = File(...)","Validate file.content_type in ['image/jpeg', 'image/png']","Generate UUID filename: uuid4().hex + extension","Save with async file write, return public URL"],code:`<span class="kw">from</span> fastapi <span class="kw">import</span> UploadFile, File, HTTPException
+<span class="kw">import</span> aiofiles
+<span class="kw">from</span> uuid <span class="kw">import</span> uuid4
+<span class="kw">from</span> pathlib <span class="kw">import</span> Path
+
+UPLOAD_DIR = Path(<span class="st">"uploads"</span>)
+ALLOWED = {<span class="st">"image/jpeg"</span>, <span class="st">"image/png"</span>, <span class="st">"image/webp"</span>}
+
+<span class="dec">@app.post</span>(<span class="st">"/upload"</span>)
+<span class="kw">async def</span> <span class="fn">upload_file</span>(file: UploadFile = File(...)):
+    <span class="kw">if</span> file.content_type <span class="kw">not in</span> ALLOWED:
+        <span class="kw">raise</span> HTTPException(<span class="num">400</span>, <span class="st">"File type not allowed"</span>)
+    ext = file.filename.rsplit(<span class="st">"."</span>, <span class="num">1</span>)[-<span class="num">1</span>]
+    fname = <span class="st">f"{uuid4().hex}.{ext}"</span>
+    <span class="kw">async with</span> aiofiles.open(UPLOAD_DIR / fname, <span class="st">"wb"</span>) <span class="kw">as</span> f:
+        <span class="kw">await</span> f.write(<span class="kw">await</span> file.read())
+    <span class="kw">return</span> {<span class="st">"url"</span>: <span class="st">f"/uploads/{fname}"</span>}`,tags:["UploadFile","aiofiles","UUID","multipart"]},
+      {title:"pytest + httpx TestClient",brief:"test client, fixtures, route testing",desc:"Write your first real test suite using pytest and FastAPI's TestClient. Test registration, login, and protected routes end-to-end.",objective:"pytest runs and all tests pass: test_register, test_login, test_get_items_unauthenticated, test_get_items_authenticated.",tasks:["Install: pip install pytest httpx","Create tests/conftest.py with app and client fixtures","Write test_register: POST /auth/register returns 201","Write test_login: correct creds returns token, wrong creds returns 401","Write test_protected: no token returns 401, valid token returns 200","Run: pytest -v"],code:`<span class="kw">from</span> fastapi.testclient <span class="kw">import</span> TestClient
+<span class="kw">from</span> app.main <span class="kw">import</span> app
+
+client = TestClient(app)
+
+<span class="kw">def</span> <span class="fn">test_register</span>():
+    r = client.post(<span class="st">"/auth/register"</span>, json={
+        <span class="st">"email"</span>: <span class="st">"test@x.com"</span>, <span class="st">"password"</span>: <span class="st">"secret"</span>
+    })
+    <span class="kw">assert</span> r.status_code == <span class="num">201</span>
+    <span class="kw">assert</span> <span class="st">"id"</span> <span class="kw">in</span> r.json()
+
+<span class="kw">def</span> <span class="fn">test_login_wrong_pass</span>():
+    r = client.post(<span class="st">"/auth/login"</span>, json={
+        <span class="st">"email"</span>: <span class="st">"test@x.com"</span>, <span class="st">"password"</span>: <span class="st">"wrong"</span>
+    })
+    <span class="kw">assert</span> r.status_code == <span class="num">401</span>`,tags:["pytest","TestClient","fixtures","assertions"]},
+      {title:"Fixtures & DB test isolation",brief:"test DB, rollback per test, conftest",desc:"Isolate tests from each other by rolling back database transactions after each test. Use pytest fixtures to spin up a fresh test session.",objective:"All tests pass and each test starts with a clean database state — changes made in test_A don't bleed into test_B.",tasks:["Create a separate test database (sqlite for simplicity, or pg test DB)","Override get_db Depends in tests using app.dependency_overrides","Use a session-scoped fixture to create tables once","Use a function-scoped fixture to rollback after each test","Verify: run tests twice in a row — same result"],code:`<span class="kw">import</span> pytest
+<span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> sessionmaker
+
+TEST_DB = <span class="st">"sqlite:///./test.db"</span>
+engine = create_engine(TEST_DB)
+TestSession = sessionmaker(bind=engine)
+
+<span class="dec">@pytest.fixture</span>(autouse=<span class="kw">True</span>)
+<span class="kw">def</span> <span class="fn">db_session</span>():
+    Base.metadata.create_all(engine)
+    session = TestSession()
+    app.dependency_overrides[get_db] = <span class="kw">lambda</span>: session
+    <span class="kw">yield</span> session
+    session.rollback()
+    session.close()
+    Base.metadata.drop_all(engine)`,tags:["fixtures","rollback","dependency_overrides","isolation"]},
+      {title:"Coverage & CI with GitHub Actions",brief:"pytest-cov, .github/workflows, green badge",desc:"Add test coverage reporting and automate tests on every push using GitHub Actions. A green CI badge on your README is a strong portfolio signal.",objective:"GitHub Actions workflow runs on push to main, pytest passes, coverage report shows ≥80%, badge shows in README.",tasks:["Install: pip install pytest-cov","Run: pytest --cov=app --cov-report=term-missing","Create .github/workflows/ci.yml","Add steps: checkout, setup Python, pip install, pytest --cov","Add coverage badge to README using shields.io"],code:`<span class="cm"># .github/workflows/ci.yml</span>
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: <span class="st">'3.11'</span> }
+      - run: pip install -r requirements.txt
+      - run: pytest --cov=app --cov-report=xml
+      - uses: codecov/codecov-action@v4
+
+<span class="cm"># README badge:</span>
+<span class="cm"># ![CI](https://github.com/you/repo/actions/</span>
+<span class="cm">#        workflows/ci.yml/badge.svg)</span>`,tags:["pytest-cov","GitHub Actions","CI","coverage"]}
+    ]
+  },
+  {
+    id:7, phase:4, phaseLabel:"Phase 4 — Production", phaseClass:"pc4", phaseColor:"p4",
+    title:"Week 7 — production hardening",
+    sub:"Make the API deployable, observable, and secure.",
+    days:[
+      {title:"Config with pydantic-settings",brief:".env, BaseSettings, no hardcoded secrets",desc:"Load all configuration from environment variables using pydantic-settings. Never hardcode secrets in source code — this is non-negotiable in production.",objective:"All secrets (DB URL, JWT key, Redis URL) loaded from .env via a Settings class. Server fails to start if required vars missing.",tasks:["Install: pip install pydantic-settings","Create app/config.py with Settings(BaseSettings) class","Define: database_url, secret_key, redis_url, debug fields","Import settings = Settings() and use everywhere","Test: delete a required env var — confirm startup fails with clear error"],code:`<span class="kw">from</span> pydantic_settings <span class="kw">import</span> BaseSettings, SettingsConfigDict
+
+<span class="kw">class</span> <span class="fn">Settings</span>(BaseSettings):
+    database_url: <span class="fn">str</span>
+    secret_key: <span class="fn">str</span>
+    redis_url: <span class="fn">str</span> = <span class="st">"redis://localhost:6379"</span>
+    debug: <span class="fn">bool</span> = <span class="kw">False</span>
+    access_token_expire_hours: <span class="fn">int</span> = <span class="num">24</span>
+
+    model_config = SettingsConfigDict(env_file=<span class="st">".env"</span>)
+
+settings = Settings()
+
+<span class="cm"># .env (never commit this)</span>
+<span class="cm"># DATABASE_URL=postgresql+asyncpg://user:pass@localhost/db</span>
+<span class="cm"># SECRET_KEY=generate-with-openssl-rand-hex-32</span>`,tags:["pydantic-settings","BaseSettings",".env","secrets"]},
+      {title:"CORS & security headers",brief:"CORSMiddleware, allowed origins, headers",desc:"Configure CORS to control which frontend domains can call your API. Add security headers to protect against common web vulnerabilities.",objective:"A React app on localhost:5173 can call the API. Requests from localhost:9999 get blocked by CORS.",tasks:["Add CORSMiddleware with specific allow_origins","Set allow_credentials, allow_methods, allow_headers","Never use allow_origins=['*'] in production — explain why","Add GZipMiddleware for response compression","Test with a fetch() call from a different origin in the browser"],code:`<span class="kw">from</span> fastapi.middleware.cors <span class="kw">import</span> CORSMiddleware
+<span class="kw">from</span> fastapi.middleware.gzip <span class="kw">import</span> GZipMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        <span class="st">"http://localhost:5173"</span>,   <span class="cm"># dev</span>
+        <span class="st">"https://myapp.com"</span>,        <span class="cm"># prod</span>
+    ],
+    allow_credentials=<span class="kw">True</span>,
+    allow_methods=[<span class="st">"*"</span>],
+    allow_headers=[<span class="st">"*"</span>],
+)
+app.add_middleware(GZipMiddleware, minimum_size=<span class="num">1000</span>)
+
+<span class="cm"># NEVER in prod:</span>
+<span class="cm"># allow_origins=["*"]  ← allows any domain</span>`,tags:["CORS","CORSMiddleware","GZip","security"]},
+      {title:"Structured logging",brief:"loguru, request ID, latency per request",desc:"Replace print() with structured logs that include request IDs, user context, and timing. Production logs need to be searchable and machine-readable.",objective:"Every request logs: method, path, status code, duration, and user_id. Logs are written as JSON to a file.",tasks:["Install: pip install loguru","Replace all print() calls with logger.info()/logger.error()","Write a request logging middleware that times each request","Include request_id (uuid) in every log line","Write logs to both stdout and logs/app.log with rotation"],code:`<span class="kw">from</span> loguru <span class="kw">import</span> logger
+<span class="kw">from</span> uuid <span class="kw">import</span> uuid4
+<span class="kw">import</span> time
+
+logger.add(<span class="st">"logs/app.log"</span>, rotation=<span class="st">"10 MB"</span>, serialize=<span class="kw">True</span>)
+
+<span class="dec">@app.middleware</span>(<span class="st">"http"</span>)
+<span class="kw">async def</span> <span class="fn">log_requests</span>(request: Request, call_next):
+    rid = uuid4().hex[:<span class="num">8</span>]
+    start = time.perf_counter()
+    response = <span class="kw">await</span> call_next(request)
+    duration = (time.perf_counter() - start) * <span class="num">1000</span>
+    logger.info(
+        <span class="st">f"[{rid}] {request.method} {request.url.path}"</span>
+        <span class="st">f" → {response.status_code} ({duration:.1f}ms)"</span>
+    )
+    <span class="kw">return</span> response`,tags:["loguru","middleware","request ID","structured logs"]},
+      {title:"Docker + docker-compose",brief:"Dockerfile, compose with postgres + redis",desc:"Containerize your entire application so it runs identically in any environment. Write a compose file that wires up the API, PostgreSQL, and Redis.",objective:"docker compose up starts the full stack. The API is reachable on port 8000 and connected to the compose DB.",tasks:["Write a Dockerfile with multi-stage build (builder + runtime)","Create docker-compose.yml with api, postgres, redis services","Set environment variables in compose from .env file","Add a healthcheck to the postgres service","Run: docker compose up --build and test all endpoints"],code:`<span class="cm"># Dockerfile</span>
+<span class="kw">FROM</span> python:3.11-slim <span class="kw">AS</span> builder
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+<span class="kw">FROM</span> python:3.11-slim
+WORKDIR /app
+COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY . .
+CMD [<span class="st">"uvicorn"</span>, <span class="st">"app.main:app"</span>, <span class="st">"--host"</span>, <span class="st">"0.0.0.0"</span>, <span class="st">"--port"</span>, <span class="st">"8000"</span>]
+
+<span class="cm"># docker-compose.yml</span>
+services:
+  api: { build: ., ports: [<span class="st">"8000:8000"</span>], env_file: .env }
+  db:  { image: postgres:15, environment: {POSTGRES_DB: mydb} }
+  cache: { image: redis:7-alpine }`,tags:["Docker","multi-stage","docker-compose","postgres"]},
+      {title:"Deploy to Railway / Render",brief:"live deployment, env vars, real URL",desc:"Ship your API to the internet. Configure environment variables in the hosting platform and verify the deployed API works end-to-end.",objective:"Your API is live at https://yourapp.railway.app. All routes work. The /docs page loads. You can share the URL.",tasks:["Create account on Railway.app or Render.com","Connect your GitHub repo","Set environment variables in the platform dashboard","Trigger a deploy and watch the build logs","Test your live /docs endpoint","Add the live URL to your GitHub repo description"],code:`<span class="cm"># Railway: no config file needed if using Dockerfile</span>
+<span class="cm"># Or add railway.toml for custom start command:</span>
+
+[build]
+builder = <span class="st">"DOCKERFILE"</span>
+
+[deploy]
+startCommand = <span class="st">"alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT"</span>
+healthcheckPath = <span class="st">"/health"</span>
+healthcheckTimeout = <span class="num">300</span>
+
+<span class="cm"># Required env vars to set in dashboard:</span>
+<span class="cm"># DATABASE_URL, SECRET_KEY, REDIS_URL, DEBUG=false</span>`,tags:["Railway","Render","deploy","live URL"]}
+    ]
+  },
+  {
+    id:8, phase:4, phaseLabel:"Phase 4 — Production", phaseClass:"pc4", phaseColor:"p4",
+    title:"Week 8 — capstone project",
+    sub:"Ship a complete, documented API that lives on GitHub as a portfolio piece.",
+    days:[
+      {title:"Plan your capstone project",brief:"domain choice, route spec, DB schema",desc:"The single most important day of the 8 weeks. Write the spec before touching code. A clear plan prevents refactoring loops that kill momentum.",objective:"A written spec exists: chosen domain, list of all routes with methods/paths, ER diagram of the DB, and a list of features for v1.",tasks:["Pick a domain you actually care about (task tracker, budget app, recipe book, bookmark manager)","Write out every route you'll need in a routes.md file","Design the DB schema — draw it on paper or in dbdiagram.io","Identify the one async feature you'll include (background job, cache, WS)","Commit the spec: git commit -m 'docs: capstone project spec'"],code:`<span class="cm"># routes.md example (task tracker)</span>
+POST   /auth/register       <span class="cm"># create account</span>
+POST   /auth/login          <span class="cm"># get JWT</span>
+GET    /tasks               <span class="cm"># list my tasks (paginated)</span>
+POST   /tasks               <span class="cm"># create task</span>
+GET    /tasks/{id}          <span class="cm"># get single task</span>
+PUT    /tasks/{id}          <span class="cm"># update task</span>
+DELETE /tasks/{id}          <span class="cm"># delete task</span>
+PATCH  /tasks/{id}/complete <span class="cm"># mark complete</span>
+GET    /tasks/stats         <span class="cm"># summary stats (cached)</span>`,tags:["planning","spec","schema","domain"]},
+      {title:"Scaffold & auth",brief:"project setup, register, login, refresh tokens",desc:"Bootstrap the capstone project from scratch — no copy-pasting from previous weeks. Set up the full auth system including refresh tokens.",objective:"Registration, login, and token refresh all work. Tokens expire after 15 minutes. Refresh tokens last 7 days.",tasks:["Create fresh repo, init venv, install deps, set up project structure","Copy over database.py and security.py patterns from week 4","Implement registration and login","Add refresh token: a longer-lived token stored in DB","Implement POST /auth/refresh that returns new access token","Push: git commit -m 'feat: auth system complete'"],code:`<span class="kw">class</span> <span class="fn">RefreshToken</span>(Base):
+    __tablename__ = <span class="st">"refresh_tokens"</span>
+    id = Column(Integer, primary_key=<span class="kw">True</span>)
+    token = Column(String, unique=<span class="kw">True</span>)
+    user_id = Column(Integer, ForeignKey(<span class="st">"users.id"</span>))
+    expires_at = Column(DateTime)
+    revoked = Column(Boolean, default=<span class="kw">False</span>)
+
+<span class="dec">@router.post</span>(<span class="st">"/refresh"</span>)
+<span class="kw">async def</span> <span class="fn">refresh</span>(token: <span class="fn">str</span>, db = Depends(<span class="fn">get_db</span>)):
+    rt = <span class="kw">await</span> get_valid_refresh_token(db, token)
+    <span class="kw">if not</span> rt <span class="kw">or</span> rt.expires_at < datetime.utcnow():
+        <span class="kw">raise</span> HTTPException(<span class="num">401</span>, <span class="st">"Invalid refresh token"</span>)
+    <span class="kw">return</span> {<span class="st">"access_token"</span>: create_access_token(rt.user_id)}`,tags:["refresh tokens","auth","scaffold","fresh start"]},
+      {title:"Core feature routes",brief:"CRUD resource, pagination, ownership",desc:"Build the main domain resource — the thing the app actually does. Apply everything from weeks 1–4: Pydantic schemas, DB queries, pagination, ownership checks.",objective:"All CRUD routes work with full ownership enforcement. Pagination works. A non-owner gets 403.",tasks:["Define Pydantic schemas: Create, Update, Read models","Write CRUD functions in app/crud/your_resource.py","Implement all routes with auth and ownership guards","Add skip/limit pagination and a search/filter param","Write tests for at least the happy path of each route"],code:`<span class="dec">@router.patch</span>(<span class="st">"/{task_id}/complete"</span>, response_model=<span class="fn">TaskRead</span>)
+<span class="kw">async def</span> <span class="fn">complete_task</span>(
+    task_id: <span class="fn">int</span>,
+    db: AsyncSession = Depends(<span class="fn">get_db</span>),
+    me: User = Depends(<span class="fn">get_current_user</span>)
+):
+    task = <span class="kw">await</span> get_task(db, task_id)
+    <span class="kw">if not</span> task: <span class="kw">raise</span> HTTPException(<span class="num">404</span>)
+    <span class="kw">if</span> task.owner_id != me.id: <span class="kw">raise</span> HTTPException(<span class="num">403</span>)
+
+    task.completed = <span class="kw">True</span>
+    task.completed_at = datetime.utcnow()
+    <span class="kw">await</span> db.commit()
+    <span class="kw">await</span> db.refresh(task)
+    <span class="kw">return</span> task`,tags:["CRUD","ownership","403","schemas"]},
+      {title:"Add async feature",brief:"background task, Redis cache, or WebSocket",desc:"Add the one async feature that makes your API interesting. This is the differentiated piece that shows you understand modern Python backend architecture.",objective:"The async feature works end-to-end and is documented in your README with a clear explanation of why it's there.",tasks:["Pick: background email on task due-date, Redis-cached stats endpoint, or WS notifications","Implement it cleanly in its own module","Write a test for it (even a smoke test)","Add a section to README.md explaining the feature and why async was the right choice","Commit: git commit -m 'feat: async feature — [what you built]'"],code:`<span class="cm"># example: cached stats endpoint</span>
+<span class="dec">@router.get</span>(<span class="st">"/stats"</span>)
+<span class="kw">async def</span> <span class="fn">get_stats</span>(
+    db = Depends(<span class="fn">get_db</span>),
+    cache = Depends(<span class="fn">get_cache</span>),
+    me: User = Depends(<span class="fn">get_current_user</span>)
+):
+    key = <span class="st">f"stats:user:{me.id}"</span>
+    cached = <span class="kw">await</span> cache.get(key)
+    <span class="kw">if</span> cached: <span class="kw">return</span> json.loads(cached)
+
+    stats = <span class="kw">await</span> compute_stats(db, me.id)  <span class="cm"># expensive query</span>
+    <span class="kw">await</span> cache.setex(key, <span class="num">300</span>, json.dumps(stats))
+    <span class="kw">return</span> stats`,tags:["async","cache","background","differentiated"]},
+      {title:"Docs, README & portfolio submission",brief:"ARCHITECTURE.md, Swagger descriptions, pin repo",desc:"Polish the repository so it tells a clear story to anyone who opens it. The README is a pitch — write it like one.",objective:"Repo is pinned on GitHub. README has setup guide, routes table, architecture diagram, and a live demo URL. /docs has descriptions on every route.",tasks:["Write ARCHITECTURE.md with system design decisions","Add docstrings to every route — they appear in /docs automatically","Ensure all routes have summary= and description= in decorators","Write a compelling README: problem → solution → tech stack → setup → routes","Deploy final version to Railway/Render, update README with live URL","Pin the repo, share the link"],code:`<span class="cm"># Swagger descriptions from code</span>
+<span class="dec">@router.post</span>(
+    <span class="st">"/tasks"</span>,
+    response_model=<span class="fn">TaskRead</span>,
+    status_code=<span class="num">201</span>,
+    summary=<span class="st">"Create a task"</span>,
+    description=<span class="st">"""
+    Create a new task for the authenticated user.
+    Returns 201 with the created task object.
+    Requires: Bearer token in Authorization header.
+    """</span>
+)
+<span class="kw">async def</span> <span class="fn">create_task</span>(data: TaskCreate, ...): ...
+
+<span class="cm"># README header template</span>
+<span class="cm"># # TaskFlow API</span>
+<span class="cm"># A production-ready task management API built</span>
+<span class="cm"># with FastAPI, PostgreSQL, Redis, and Docker.</span>
+<span class="cm"># Live demo: https://taskflow.railway.app/docs</span>`,tags:["README","ARCHITECTURE.md","portfolio","Swagger docs"]}
+    ]
+  }
+];
+
+const PHASE_MAP = {1:[1,2], 2:[3,4], 3:[5,6], 4:[7,8]};
+
+let done = new Set();
+let timestamps = {};
+let activeWeek = 1;
+
+function load() {
+  try {
+    const d = localStorage.getItem('fapi_v2_done');
+    const t = localStorage.getItem('fapi_v2_ts');
+    if (d) done = new Set(JSON.parse(d));
+    if (t) timestamps = JSON.parse(t);
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem('fapi_v2_done', JSON.stringify([...done]));
+    localStorage.setItem('fapi_v2_ts', JSON.stringify(timestamps));
+  } catch(e) {}
+}
+
+function key(wid, di) { return `w${wid}d${di}`; }
+
+function totalDays() { return DATA.reduce((a,w) => a + w.days.length, 0); }
+
+function doneDays() { return done.size; }
+
+function phaseProgress(ph) {
+  const weeks = PHASE_MAP[ph];
+  const wdata = DATA.filter(w => weeks.includes(w.id));
+  const total = wdata.reduce((a,w) => a + w.days.length, 0);
+  const d = wdata.reduce((a,w) => a + w.days.filter((_, i) => done.has(key(w.id, i))).length, 0);
+  return total > 0 ? Math.round(d/total*100) : 0;
+}
+
+function weekProgress(wid) {
+  const w = DATA.find(x => x.id === wid);
+  const total = w.days.length;
+  const d = w.days.filter((_, i) => done.has(key(wid, i))).length;
+  return { total, done: d, pct: Math.round(d/total*100) };
+}
+
+function calcStreak() {
+  // simplified: consecutive days marked
+  const allKeys = [];
+  DATA.forEach(w => w.days.forEach((_, i) => allKeys.push(key(w.id, i))));
+  let streak = 0;
+  for (let i = 0; i < allKeys.length; i++) {
+    if (done.has(allKeys[i])) streak++;
+    else break;
+  }
+  return streak;
+}
+
+function updateStats() {
+  const total = totalDays();
+  const d = doneDays();
+  const pct = Math.round(d / total * 100);
+  const streak = calcStreak();
+
+  document.getElementById('st-total').textContent = total;
+  document.getElementById('st-done').textContent = d;
+  document.getElementById('st-left').textContent = total - d;
+  document.getElementById('st-pct').textContent = pct + '%';
+  document.getElementById('streak-num').textContent = streak;
+
+  document.getElementById('mp-fill').style.width = pct + '%';
+  document.getElementById('mp-pct-lbl').textContent = `${d} / ${total} days`;
+
+  [1,2,3,4].forEach(ph => {
+    const p = phaseProgress(ph);
+    document.getElementById(`ph${ph}-fill`).style.width = p + '%';
+    document.getElementById(`ph${ph}-pct`).textContent = p + '%';
+  });
+}
+
+function renderNav() {
+  const nav = document.getElementById('week-nav');
+  nav.innerHTML = DATA.map(w => {
+    const p = weekProgress(w.id);
+    let cls = w.id === activeWeek ? 'wnav-btn active' : 'wnav-btn';
+    if (p.pct === 100 && w.id !== activeWeek) cls += ' complete';
+    else if (p.pct > 0 && p.pct < 100 && w.id !== activeWeek) cls += ' partial';
+    return `<button class="${cls}" onclick="setWeek(${w.id})">W${w.id}</button>`;
+  }).join('');
+}
+
+function setWeek(n) {
+  activeWeek = n;
+  renderNav();
+  renderWeek();
+}
+
+function toggleDay(wid, di, el) {
+  const k = key(wid, di);
+  if (done.has(k)) {
+    done.delete(k);
+    delete timestamps[k];
+  } else {
+    done.add(k);
+    timestamps[k] = new Date().toLocaleString();
+  }
+  save();
+  updateStats();
+  renderNav();
+  renderWeek();
+  // reopen the card if it was open
+  setTimeout(() => {
+    const card = document.querySelector(`[data-key="${k}"]`);
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 50);
+}
+
+function toggleExpand(wid, di) {
+  const card = document.getElementById(`card-${wid}-${di}`);
+  const body = document.getElementById(`body-${wid}-${di}`);
+  const isOpen = card.classList.contains('open');
+  // close all
+  document.querySelectorAll('.day-card.open').forEach(c => {
+    c.classList.remove('open');
+    c.querySelector('.day-body').style.maxHeight = '0';
+  });
+  if (!isOpen) {
+    card.classList.add('open');
+    body.style.maxHeight = body.scrollHeight + 'px';
+  }
+}
+
+function renderWeek() {
+  const w = DATA.find(x => x.id === activeWeek);
+  const wp = weekProgress(activeWeek);
+
+  let bannerHtml = '';
+  if (wp.pct === 100) {
+    bannerHtml = `<div class="week-complete-banner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      Week ${activeWeek} complete! All ${wp.total} days done.
+    </div>`;
+  }
+
+  const daysHtml = w.days.map((d, i) => {
+    const k = key(w.id, i);
+    const isDone = done.has(k);
+    const ts = timestamps[k];
+
+    return `<div class="day-card${isDone?' done-card':''}" id="card-${w.id}-${i}" data-key="${k}">
+      <div class="day-header" onclick="toggleExpand(${w.id}, ${i})">
+        <span class="day-num-tag">DAY ${(w.id-1)*5 + i + 1}</span>
+        <div class="day-check${isDone?' checked':''}" onclick="event.stopPropagation();toggleDay(${w.id},${i},this)">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3"/></svg>
+        </div>
+        <div class="day-title-area">
+          <div class="day-name">${d.title}${isDone?' <span class="done-stamp">done</span>':''}</div>
+          <div class="day-brief">${d.brief}</div>
+        </div>
+        <div class="day-right">
+          <div class="day-tags-mini">${d.tags.slice(0,2).map(t=>`<span class="dtag-mini">${t}</span>`).join('')}</div>
+          <div class="expand-icon">▾</div>
+        </div>
+      </div>
+      <div class="day-body" id="body-${w.id}-${i}">
+        <div class="day-body-inner">
+          <div class="db-section">
+            <div class="db-section-label">overview</div>
+            <div class="db-desc">${d.desc}</div>
+          </div>
+          <div class="db-section">
+            <div class="db-section-label">day objective</div>
+            <div class="db-objective">${d.objective}</div>
+          </div>
+          <div class="db-section">
+            <div class="db-section-label">tasks for today</div>
+            <ul class="db-tasks">${d.tasks.map(t=>`<li>${t}</li>`).join('')}</ul>
+          </div>
+          <div class="db-section">
+            <div class="db-section-label">code reference</div>
+            <div class="db-code">${d.code}</div>
+          </div>
+          <div class="db-section">
+            <div class="db-section-label">concepts</div>
+            <div class="db-tags">${d.tags.map(t=>`<span class="db-tag">${t}</span>`).join('')}</div>
+          </div>
+          <div class="done-action">
+            <button class="mark-btn${isDone?' undone':''}" onclick="toggleDay(${w.id},${i},this)">
+              ${isDone ? '✕ Mark incomplete' : '✓ Mark as complete'}
+            </button>
+            ${isDone && ts ? `<span class="done-ts">Completed ${ts}</span>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const phCls = ['','pc1','pc2','pc3','pc4'][w.phase];
+
+  document.getElementById('week-view').innerHTML = `
+    <div class="week-view">
+      ${bannerHtml}
+      <div class="week-meta">
+        <div class="week-info">
+          <div class="phase-chip ${phCls}">${w.phaseLabel}</div>
+          <div class="week-title">${w.title}</div>
+          <div class="week-sub">${w.sub}</div>
+        </div>
+        <div class="week-stats">
+          <div class="wstat"><div class="wstat-n" style="color:var(--green)">${wp.done}</div><div class="wstat-l">done</div></div>
+          <div class="wstat"><div class="wstat-n" style="color:var(--muted)">${wp.total - wp.done}</div><div class="wstat-l">left</div></div>
+          <div class="wstat"><div class="wstat-n" style="color:var(--teal)">${wp.pct}%</div><div class="wstat-l">week %</div></div>
+        </div>
+      </div>
+      <div class="days-list">${daysHtml}</div>
+    </div>`;
+}
+
+function confirmReset() {
+  if (confirm('Reset all progress? This cannot be undone.')) {
+    done.clear();
+    timestamps = {};
+    save();
+    updateStats();
+    renderNav();
+    renderWeek();
+  }
+}
+
+load();
+renderNav();
+renderWeek();
+updateStats();
+</script>
+</body>
+</html>
